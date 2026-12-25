@@ -1,5 +1,5 @@
 import postcss from "postcss";
-import { behaviours, getDefaultPluginsList } from "../src/scoping";
+import { behaviours, getDefaultPluginsList, getScopedNameGenerator } from "../src/scoping";
 
 async function processWithScope(source, options = {}, from = "/input.css") {
 	const plugins = getDefaultPluginsList(
@@ -61,4 +61,16 @@ it("supports string scoped-name generators and hash prefixes", async () => {
 	});
 
 	expect(withPrefix.css).not.toBe(withoutPrefix.css);
+});
+
+it("recomputes default scoped names when the css changes", () => {
+	const generate = getScopedNameGenerator();
+	const first = ".button {}\n.link {}";
+	const second = ".link {}\n.button {}";
+	const names = [first, second, first].map((css) => generate("button", "/input.css", css));
+
+	expect(names[0]).toMatch(/^_button_\w+_1$/);
+	expect(names[1]).toMatch(/^_button_\w+_2$/);
+	expect(names[2]).toBe(names[0]);
+	expect(names[1].split("_")[2]).not.toBe(names[0].split("_")[2]);
 });

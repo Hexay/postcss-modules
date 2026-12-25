@@ -36,14 +36,27 @@ export function getDefaultScopeBehaviour(scopeBehaviour) {
 }
 
 function makeDefaultScopedNameGenerator(hashPrefix) {
-	return function generateScopedNameDefault(name, filename, css) {
-		const i = css.indexOf(`.${name}`);
-		const lineNumber = css.slice(0, i).split(/[\r\n]/).length;
-		const hash = stringHash(`${hashPrefix || ""}${css}`)
-			.toString(36)
-			.slice(0, 5);
+	let hashedCss;
+	let hash;
+	let scopedNames;
 
-		return `_${name}_${hash}_${lineNumber}`;
+	return function generateScopedNameDefault(name, filename, css) {
+		// Called for every class occurrence in a file with the same css
+		if (css !== hashedCss) {
+			hashedCss = css;
+			hash = stringHash(`${hashPrefix || ""}${css}`)
+				.toString(36)
+				.slice(0, 5);
+			scopedNames = new Map();
+		}
+
+		if (!scopedNames.has(name)) {
+			const i = css.indexOf(`.${name}`);
+			const lineNumber = css.slice(0, i).split(/[\r\n]/).length;
+			scopedNames.set(name, `_${name}_${hash}_${lineNumber}`);
+		}
+
+		return scopedNames.get(name);
 	};
 }
 
